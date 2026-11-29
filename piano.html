@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="音阶练习页 · AI魔镜钢琴教学助手" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>音阶练习 · AI魔镜</title>
+    <script type="module" src="/src/piano.js"></script>
+  </head>
+  <body>
+    <div class="bg-glow" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="/">
+        <span class="brand-dot"></span>
+        Piano Learning
+      </a>
+      <nav class="nav-links">
+        <a href="#keyboard">键盘</a>
+        <a href="#features">特性</a>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换主题">
+          🌙
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">音阶练习 · 一个八度的琴键</p>
+        <h1>
+          从第一个音符开始<br />
+          <span class="gradient-text">钢琴学习</span>
+        </h1>
+        <p class="lead">
+          一个最基础的前端项目：一个八度的琴键、Web Audio 实时发声、
+          电脑键盘映射和一段示范曲目，全部用浏览器原生 JavaScript 写成，没有任何框架。
+        </p>
+        <div class="actions">
+          <button id="demo-btn" class="btn btn-primary" type="button">▶ 播放《小星星》</button>
+          <a class="btn btn-ghost" href="https://vite.dev" target="_blank" rel="noreferrer">Vite 文档</a>
+        </div>
+        <p id="status" class="status">按 A S D F G H J K 或者点击琴键，试试声音</p>
+      </section>
+
+      <section id="keyboard" class="piano-wrap">
+        <div id="piano" class="piano" role="group" aria-label="钢琴键盘"></div>
+      </section>
+
+      <section id="features" class="cards">
+        <article class="card">
+          <span class="card-icon">🎹</span>
+          <h2>真实发声</h2>
+          <p>用 Web Audio 合成音色，点击或用键盘都能弹奏，无需任何音频文件。</p>
+        </article>
+        <article class="card">
+          <span class="card-icon">🧩</span>
+          <h2>零框架依赖</h2>
+          <p>只有 Vite 一个开发依赖，业务代码就是浏览器原生的 HTML、CSS、JS。</p>
+        </article>
+        <article class="card">
+          <span class="card-icon">📦</span>
+          <h2>一键构建</h2>
+          <p>执行 <code>npm run build</code> 即可产出可部署到任意静态托管的文件。</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>AI魔镜 · 陪伴刘老师备课 · <span id="year"></span></p>
+    </footer>
+  </body>
+</html>
