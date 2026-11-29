@@ -133,6 +133,7 @@ const BOOKS = [
     era: '古典主义',
     level: '中级',
     student: '张小雨',
+    studentId: 'zhang',
     status: '进行中',
     progress: 3,
     total: 5,
@@ -150,6 +151,7 @@ const BOOKS = [
     era: '浪漫主义',
     level: '中级',
     student: '王浩然',
+    studentId: 'wang',
     status: '进行中',
     progress: 18,
     total: 100,
@@ -167,6 +169,7 @@ const BOOKS = [
     era: '现代',
     level: '高级预备',
     student: '陈一诺',
+    studentId: 'chen',
     status: '备赛',
     progress: 2,
     total: 4,
@@ -184,6 +187,7 @@ const BOOKS = [
     era: '巴洛克',
     level: '初级进阶',
     student: '刘子墨',
+    studentId: 'liu',
     status: '新曲',
     progress: 1,
     total: 2,
@@ -201,6 +205,9 @@ const EVENTS = [
   { title: '陈一诺备赛', detail: '《梦中的婚礼》', tag: '备赛' },
   { title: '模拟课', detail: '12/02 15:00', tag: '课程' },
 ]
+
+/** 今日重点关注学生 */
+const FOCUS = ['chen', 'wang']
 
 const LESSON_NOTES = [
   { date: '11/28', student: '陈一诺', text: '调整第 2 页强弱处理，结尾收束放慢' },
@@ -260,6 +267,20 @@ function counts() {
   return { submitted, pending, missing, videos, replied }
 }
 
+/** 下一节：按当前时刻取今天第一节还没开始的课；全部结束返回 null */
+function nextLesson() {
+  const now = new Date()
+  const minutes = now.getHours() * 60 + now.getMinutes()
+  return (
+    STUDENTS.find((s) => {
+      const [h, m] = s.time.split(':').map(Number)
+      return h * 60 + m >= minutes
+    }) || null
+  )
+}
+
+const bookOf = (id) => BOOKS.find((b) => b.studentId === id) || null
+
 /* ============================================================
  * 图标
  * ========================================================== */
@@ -312,141 +333,118 @@ function overviewCard() {
   return `
     <article class="card card--overview">
       <p class="eyebrow">今日共</p>
-      <p class="overview__number"><span>4</span>位学生上课</p>
+      <p class="overview__number"><span>${STUDENTS.length}</span>位学生上课</p>
       <div class="overview__row">
         <span class="overview__label">重点关注</span>
-        <button class="chip chip--warm" data-student="chen" type="button">陈一诺</button>
-        <button class="chip chip--warm" data-student="wang" type="button">王浩然</button>
+        ${FOCUS.map(
+          (id) =>
+            `<button class="chip chip--warm" data-jump="students" data-student="${id}" type="button">${byId(id).name}</button>`,
+        ).join('')}
       </div>
     </article>`
 }
 
 function scheduleCard() {
-  const rows = STUDENTS.map((s) => {
-    const active = s.id === state.studentId
-    return `
-      <li class="schedule__row ${active ? 'is-active' : ''}" data-student="${s.id}">
+  const rows = STUDENTS.map(
+    (s) => `
+      <li class="schedule__row" data-jump="students" data-student="${s.id}">
         <span class="monogram">${s.short}</span>
         <span class="schedule__name">${s.name}</span>
         <span class="schedule__time">${s.time}</span>
         <span class="schedule__meta">${s.piece}${s.page} · 标签：${s.tags.join('、')}</span>
-      </li>`
-  }).join('')
-
-  return `
-    <article class="card">
-      <div class="card__head">
-        <div>
-          <h2 class="card__title">今日课表</h2>
-          <p class="card__sub">09:00 — 16:30 · 点击学生切换学情</p>
-        </div>
-        <span class="pill">共 4 位</span>
-      </div>
-      <ul class="schedule">${rows}</ul>
-    </article>`
-}
-
-function profileCard() {
-  const s = byId(state.studentId)
-  return `
-    <article class="card">
-      <div class="card__head">
-        <div>
-          <h2 class="card__title">学生学情档案</h2>
-          <p class="card__sub">切换学生，档案与备课建议同步变化</p>
-        </div>
-      </div>
-      <div class="chip-row chip-row--students">${studentChips()}</div>
-      <dl class="facts">
-        ${factRow('学习程度', s.level)}
-        ${factRow('已掌握曲目', s.mastered)}
-        ${factRow('专属薄弱点', s.weakness)}
-        ${factRow('上次课堂表现', s.lastClass)}
-      </dl>
-    </article>`
-}
-
-function planCard() {
-  const s = byId(state.studentId)
-  return `
-    <article class="card card--plan">
-      <div class="card__head">
-        <div>
-          <h2 class="card__title">AI 备课建议</h2>
-          <p class="card__sub">当前选中学生 · ${s.name}</p>
-        </div>
-      </div>
-      <ul class="plan">
-        <li><b>本节课重点</b>${s.plan.focus}</li>
-        <li><b>练习方向</b>${s.plan.direction}</li>
-        <li><b>注意问题</b>${s.plan.attention}</li>
-        <li><b>辅助训练</b>${s.plan.drills}</li>
-      </ul>
-    </article>`
-}
-
-function practiceCard() {
-  const { submitted, pending, missing, replied, videos } = counts()
-
-  const pendingLine = pending.length
-    ? pending
-        .map(
-          (s) => `
-        <span class="reply__item">
-          <span class="reply__name">${s.name}</span>
-          <span class="reply__meta">${s.videos.length} 条视频待点评</span>
-          <button class="btn btn--ghost btn--sm" data-reply="${s.id}" type="button">标记已回复</button>
-        </span>`,
-        )
-        .join('')
-    : '<span class="reply__empty">暂无</span>'
-
-  return `
-    <article class="card">
-      <div class="card__head">
-        <div>
-          <h2 class="card__title">练习反馈跟踪</h2>
-          <p class="card__sub">本周共 ${videos} 条练习视频</p>
-        </div>
-      </div>
-      <ul class="summary">
-        <li>
-          <span class="summary__key">已提交</span>
-          <span class="summary__value">${submitted.map((s) => s.name).join('、') || '暂无'}</span>
-        </li>
-        <li>
-          <span class="summary__key">未提交</span>
-          <span class="summary__value">${missing.length ? missing.map((s) => s.name).join('、') : '无'}</span>
-        </li>
-        <li>
-          <span class="summary__key">待回复</span>
-          <span class="summary__value summary__value--pending">${pendingLine}</span>
-        </li>
-        <li>
-          <span class="summary__key">老师已回复</span>
-          <span class="summary__value">${replied.length} 位</span>
-        </li>
-      </ul>
-    </article>`
-}
-
-function eventsCard() {
-  const list = EVENTS.map(
-    (e) => `
-      <li class="event">
-        <span class="event__title">${e.title}</span>
-        <span class="event__detail">${e.detail}</span>
-        <span class="event__more">查看详情 ›</span>
       </li>`,
   ).join('')
 
   return `
     <article class="card">
       <div class="card__head">
-        <h2 class="card__title">赛事提醒</h2>
-        <span class="pill">近期 3 项</span>
+        <div>
+          <h2 class="card__title">今日课表</h2>
+          <p class="card__sub">09:00 — 16:30 · 点击查看该生档案</p>
+        </div>
+        <span class="pill">共 ${STUDENTS.length} 位</span>
       </div>
-      <ul class="events">${list}</ul>
+      <ul class="schedule">${rows}</ul>
+    </article>`
+}
+
+function todoCard() {
+  const { pending, missing } = counts()
+
+  const row = (count, unit, label, tab, detail, doneText) => {
+    const done = count === 0
+    return `
+      <li>
+        <button class="todo ${done ? 'is-done' : ''}" ${done ? 'disabled' : `data-nav="${tab}"`} type="button">
+          <span class="todo__count">${done ? '✓' : count}<small>${done ? '' : unit}</small></span>
+          <span class="todo__text">
+            <span class="todo__label">${label}</span>
+            <span class="todo__detail">${done ? doneText : detail}</span>
+          </span>
+          ${done ? '' : '<span class="todo__arrow" aria-hidden="true">›</span>'}
+        </button>
+      </li>`
+  }
+
+  return `
+    <article class="card">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">今日待办</h2>
+          <p class="card__sub">需要你处理的三件事</p>
+        </div>
+      </div>
+      <ul class="todo-list">
+        ${row(pending.length, '位', '练习待回复', 'practice', pending.map((s) => s.name).join('、') || '暂无', '全部已回复')}
+        ${row(missing.length, '位', '练习未提交', 'practice', missing.map((s) => s.name).join('、') || '无', '全部已提交')}
+        ${row(FOCUS.length, '位', '重点关注学生', 'students', FOCUS.map((id) => byId(id).name).join('、'), '暂无')}
+      </ul>
+    </article>`
+}
+
+function nextCard() {
+  const s = nextLesson()
+
+  if (!s) {
+    return `
+      <article class="card">
+        <div class="card__head">
+          <div>
+            <h2 class="card__title">下一节课</h2>
+            <p class="card__sub">今日课程已结束 · 明日见</p>
+          </div>
+        </div>
+        <p class="next__empty">今天的课都上完了，记得把练习点评补完。</p>
+      </article>`
+  }
+
+  const book = bookOf(s.id)
+  return `
+    <article class="card card--next">
+      <div class="card__head">
+        <div>
+          <h2 class="card__title">下一节课</h2>
+          <p class="card__sub">${s.piece}${s.page}${book ? ` · 进度 ${book.progress}/${book.total} ${book.unit}` : ''}</p>
+        </div>
+        <span class="next__time">${s.time}</span>
+      </div>
+      <div class="next__who">
+        <span class="monogram">${s.short}</span>
+        <span class="next__name">${s.name}</span>
+        <span class="tag">${s.level}</span>
+      </div>
+      <p class="next__plan"><b>本节课重点</b>${s.plan.focus}</p>
+      <button class="link-more" data-jump="students" data-student="${s.id}" type="button">查看完整备课 ›</button>
+    </article>`
+}
+
+function eventsStrip() {
+  const e = EVENTS[0]
+  return `
+    <article class="card card--strip">
+      <span class="strip__label">赛事</span>
+      <span class="strip__text">${e.title} · ${e.detail}</span>
+      <button class="link-more" data-nav="me" type="button">查看全部 ›</button>
     </article>`
 }
 
@@ -455,11 +453,9 @@ function homeView() {
     <div class="stack">
       ${overviewCard()}
       ${scheduleCard()}
-      ${profileCard()}
-      ${planCard()}
-      ${practiceCard()}
-      ${eventsCard()}
-      <p class="switch-note">切换学生后，学情档案与 AI 备课建议同步变化</p>
+      ${todoCard()}
+      ${nextCard()}
+      ${eventsStrip()}
     </div>`
 }
 
@@ -485,13 +481,16 @@ function studentsView() {
     .map((h) => `<li><span class="history__date">${h.date}</span><span class="history__text">${h.text}</span></li>`)
     .join('')
 
+  const book = bookOf(s.id)
+  const practiceState = isReplied(s) ? '已回复' : '待回复'
+
   return `
     <header class="page-head">
       <div>
         <h2>学生</h2>
-        <p>全部学生档案 · 学习进度 · 课堂历史</p>
+        <p>学情档案 · 备课建议 · 课堂历史</p>
       </div>
-      <span class="pill">4 位学生</span>
+      <span class="pill">${STUDENTS.length} 位学生</span>
     </header>
     <div class="students-layout">
       <div class="students-list">${list}</div>
@@ -501,14 +500,41 @@ function studentsView() {
             <h3 class="card__title">${s.name} · 学情档案</h3>
             <p class="card__sub">${s.level} · ${s.piece}${s.page}</p>
           </div>
+          <span class="state ${isReplied(s) ? 'state--done' : 'state--wait'}">${practiceState}</span>
         </div>
         <dl class="facts">
+          ${factRow('学习程度', s.level)}
           ${factRow('已掌握曲目', s.mastered)}
           ${factRow('专属薄弱点', s.weakness)}
+          ${factRow('周末练习视频', s.videos.length ? `${s.videos.length} 条已提交` : '尚未提交')}
           ${factRow('上次课堂表现', s.lastClass)}
         </dl>
-        <p class="detail__label">备课建议</p>
-        <p class="detail__text">${s.plan.focus}；${s.plan.attention}。</p>
+
+        <p class="detail__label">曲目进度</p>
+        ${
+          book
+            ? `<div class="detail-book">
+                 <p class="detail-book__title">${book.title}${book.pages[0] ? '' : ''} <span>${book.progress}/${book.total} ${book.unit}</span></p>
+                 <div class="progress"><span style="width:${Math.round((book.progress / book.total) * 100)}%"></span></div>
+                 <button class="link-more" data-nav="books" type="button">课本详情 ›</button>
+               </div>`
+            : '<p class="detail__text">暂无在学曲目</p>'
+        }
+
+        <p class="detail__label">AI 备课建议</p>
+        <ul class="plan">
+          <li><b>本节课重点</b>${s.plan.focus}</li>
+          <li><b>练习方向</b>${s.plan.direction}</li>
+          <li><b>注意问题</b>${s.plan.attention}</li>
+          <li><b>辅助训练</b>${s.plan.drills}</li>
+        </ul>
+
+        <p class="detail__label">练习状态</p>
+        <p class="detail__text">
+          ${s.videos.length ? `已提交 ${s.videos.length} 条 · ${practiceState}` : '本周尚未提交练习视频'}
+          <button class="link-more" data-nav="practice" type="button">去练习页 ›</button>
+        </p>
+
         <p class="detail__label">课堂历史</p>
         <ul class="history">${history}</ul>
       </aside>
@@ -543,8 +569,12 @@ function booksView() {
           <span class="tag ${b.status === '备赛' ? 'tag--gold' : ''}">${b.status}</span>
         </div>
         <p class="book-card__meta">${b.composer} · ${b.level}</p>
+        <p class="book-card__tags">${byId(b.studentId).tags.map((t) => `<span class="tag">${t}</span>`).join('')}</p>
         <div class="progress"><span style="width:${Math.round((b.progress / b.total) * 100)}%"></span></div>
-        <p class="book-card__foot">${b.student} · 进度 ${b.progress}/${b.total} ${b.unit}</p>
+        <p class="book-card__foot">
+          ${b.student} · 进度 ${b.progress}/${b.total} ${b.unit}
+          <button class="link-more" data-jump="students" data-student="${b.studentId}" type="button">学生档案 ›</button>
+        </p>
       </article>`,
     ).join('')}</div>`
   }
@@ -635,6 +665,8 @@ function practiceView() {
             <p class="mini-text">${s.comment || '— 还没有写评语'}</p>
             <p class="mini-label">AI 练习点评</p>
             <p class="mini-text">${s.aiNote}</p>
+            <p class="mini-label">本周薄弱点</p>
+            <p class="mini-text">${s.weakness}</p>
           </div>
         </div>
       </article>`
@@ -705,7 +737,8 @@ function meView() {
       <article class="card events-card">
         <div class="card__head"><h3 class="card__title">比赛档案</h3></div>
         <ul class="events">${EVENTS.map(
-          (e) => `<li class="event"><span class="event__title">${e.title}</span><span class="event__detail">${e.detail}</span></li>`,
+          (e) =>
+            `<li class="event"><span class="event__title">${e.title}</span><span class="event__detail">${e.detail}</span><span class="tag tag--gold">${e.tag}</span></li>`,
         ).join('')}</ul>
       </article>
       <article class="card history-card">
@@ -786,6 +819,15 @@ document.addEventListener('click', (event) => {
     if (location.hash === next) render()
     else location.hash = next
     window.scrollTo({ top: 0 })
+    return
+  }
+
+  const jump = event.target.closest('[data-jump]')
+  if (jump) {
+    if (jump.dataset.student) state.studentId = jump.dataset.student
+    const next = `#${jump.dataset.jump}`
+    if (location.hash === next) render()
+    else location.hash = next
     return
   }
 
