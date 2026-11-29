@@ -16,7 +16,6 @@ const STUDENTS = [
     level: '中级',
     mastered: '《致爱丽丝》片段',
     weakness: '左手旋律清晰度不足',
-    videosText: '2 条已提交',
     lastClass: '右手稳定，左手分句需加强',
     plan: {
       focus: '左手单独慢练，第 1—4 小节分手重复，突出旋律音',
@@ -48,7 +47,6 @@ const STUDENTS = [
     level: '中级',
     mastered: '《车尔尼599》第 15 条',
     weakness: '右手 4、5 指无力，快速跑动容易漏音',
-    videosText: '1 条已提交',
     lastClass: '节奏偏快，右手尾音不够清晰',
     plan: {
       focus: '右手漏音专项：4、5 指独立抬起，逐个音落键',
@@ -77,7 +75,6 @@ const STUDENTS = [
     level: '高级预备',
     mastered: '《梦中的婚礼》第 1 页',
     weakness: '强弱层次不足，结尾收束仓促',
-    videosText: '3 条已提交',
     lastClass: '表现力很好，强弱对比可以更明显',
     plan: {
       focus: '渐强渐弱乐句处理，划分每一句的呼吸点',
@@ -110,7 +107,6 @@ const STUDENTS = [
     level: '初级进阶',
     mastered: '《巴赫小步舞曲》右手声部',
     weakness: '音准需巩固，合手容易紧张',
-    videosText: '尚未提交',
     lastClass: '单手稳定，合手速度偏慢',
     plan: {
       focus: '音准巩固：先慢速听辨，再落键',
@@ -119,14 +115,14 @@ const STUDENTS = [
       drills: '音准巩固练习、单手稳定性训练、声部平衡练习',
     },
     history: [
+      { date: '11/28', text: '右手主题单独慢练，音准抽查通过' },
       { date: '11/25', text: '分声部练习，右手主题单独慢练' },
       { date: '11/18', text: '左手声部识谱，60bpm 单手练习' },
-      { date: '11/11', text: '新曲导入，讲解巴洛克舞曲节奏' },
     ],
-    videos: [],
-    comment: '',
-    aiNote: '本周还没有收到练习视频，建议先从右手主题的 8 小节开始提交。',
-    replied: false,
+    videos: [{ title: '巴赫小步舞曲 右手主题', date: '11/28' }],
+    comment: '音准比上周稳，合手再慢一点就好。',
+    aiNote: '音准稳定性提升，合手时容易赶拍，建议以 70% 速度练习。',
+    replied: true,
   },
 ]
 
@@ -219,7 +215,7 @@ const TEACHER = {
 }
 
 /* ============================================================
- * 状态
+ * 状态与工具
  * ========================================================== */
 
 const TAB_KEYS = ['home', 'students', 'books', 'practice', 'me']
@@ -245,10 +241,6 @@ const state = {
 
 let lastTab = null
 
-/* ============================================================
- * 工具
- * ========================================================== */
-
 const byId = (id) => STUDENTS.find((s) => s.id === id) || STUDENTS[0]
 const isReplied = (s) => state.replied.has(s.id)
 const isSubmitted = (s) => s.videos.length > 0
@@ -264,7 +256,8 @@ function counts() {
   const pending = submitted.filter((s) => !isReplied(s))
   const missing = STUDENTS.filter((s) => !isSubmitted(s))
   const videos = submitted.reduce((n, s) => n + s.videos.length, 0)
-  return { submitted, pending, missing, videos }
+  const replied = STUDENTS.filter((s) => isSubmitted(s) && isReplied(s))
+  return { submitted, pending, missing, videos, replied }
 }
 
 /* ============================================================
@@ -276,8 +269,7 @@ const ICONS = {
   students:
     '<circle cx="9.2" cy="8.4" r="3.2"/><path d="M3.6 19.6c0-3 2.5-5.2 5.6-5.2s5.6 2.2 5.6 5.2"/><circle cx="17.2" cy="9.4" r="2.3"/><path d="M16.2 15c2.3.3 4.1 2.1 4.1 4.3"/>',
   book: '<path d="M5 5.6c0-.9.7-1.6 1.6-1.6H11v14.4H6.6A1.6 1.6 0 0 1 5 16.8Z"/><path d="M19 5.6c0-.9-.7-1.6-1.6-1.6H13v14.4h4.4a1.6 1.6 0 0 0 1.6-1.6Z"/>',
-  practice:
-    '<circle cx="12" cy="12" r="8.3"/><path d="m8.6 12.2 2.2 2.2 4.6-4.7"/>',
+  practice: '<circle cx="12" cy="12" r="8.3"/><path d="m8.6 12.2 2.2 2.2 4.6-4.7"/>',
   me: '<circle cx="12" cy="8.6" r="3.4"/><path d="M5.6 19.8c0-3.3 2.9-5.7 6.4-5.7s6.4 2.4 6.4 5.7"/>',
 }
 
@@ -290,7 +282,7 @@ const TABS = [
 ]
 
 function icon(name) {
-  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`
 }
 
 /* ============================================================
@@ -317,19 +309,15 @@ function factRow(label, value) {
 /* ---------- 首页 ---------- */
 
 function overviewCard() {
-  const { submitted } = counts()
   return `
     <article class="card card--overview">
-      <p class="eyebrow">今日概览</p>
-      <p class="overview__number"><span>4</span> 位学生上课</p>
-      <p class="overview__hint">已完成 ${submitted.length} 份学情整理</p>
-      <div class="overview__rule"></div>
-      <p class="overview__label">重点关注</p>
-      <div class="chip-row">
+      <p class="eyebrow">今日共</p>
+      <p class="overview__number"><span>4</span>位学生上课</p>
+      <div class="overview__row">
+        <span class="overview__label">重点关注</span>
         <button class="chip chip--warm" data-student="chen" type="button">陈一诺</button>
         <button class="chip chip--warm" data-student="wang" type="button">王浩然</button>
       </div>
-      <p class="overview__note">AI 备课建议已按课表生成</p>
     </article>`
 }
 
@@ -341,18 +329,16 @@ function scheduleCard() {
         <span class="monogram">${s.short}</span>
         <span class="schedule__name">${s.name}</span>
         <span class="schedule__time">${s.time}</span>
-        <span class="schedule__piece">${s.piece}</span>
-        <span class="schedule__page">${s.page}</span>
-        <span class="schedule__tags">${tagList(s.tags)}</span>
+        <span class="schedule__meta">${s.piece}${s.page} · 标签：${s.tags.join('、')}</span>
       </li>`
   }).join('')
 
   return `
-    <article class="card card--schedule">
+    <article class="card">
       <div class="card__head">
         <div>
           <h2 class="card__title">今日课表</h2>
-          <p class="card__sub">09:00 — 16:30 · 点击任意学生切换学情</p>
+          <p class="card__sub">09:00 — 16:30 · 点击学生切换学情</p>
         </div>
         <span class="pill">共 4 位</span>
       </div>
@@ -375,10 +361,8 @@ function profileCard() {
         ${factRow('学习程度', s.level)}
         ${factRow('已掌握曲目', s.mastered)}
         ${factRow('专属薄弱点', s.weakness)}
-        ${factRow('周末练习视频', s.videosText)}
         ${factRow('上次课堂表现', s.lastClass)}
       </dl>
-      <p class="card__foot">当前查看：${s.name} · ${s.piece} ${s.page}</p>
     </article>`
 }
 
@@ -388,84 +372,61 @@ function planCard() {
     <article class="card card--plan">
       <div class="card__head">
         <div>
-          <h2 class="card__title">AI 个性化备课建议</h2>
-          <p class="card__sub">当前选中学生：${s.name}</p>
+          <h2 class="card__title">AI 备课建议</h2>
+          <p class="card__sub">当前选中学生 · ${s.name}</p>
         </div>
-        <span class="pill pill--gold">已生成</span>
       </div>
       <ul class="plan">
-        <li><span class="plan__key">本节课重点</span><p class="plan__text">${s.plan.focus}</p></li>
-        <li><span class="plan__key">练习方向</span><p class="plan__text">${s.plan.direction}</p></li>
-        <li><span class="plan__key">注意问题</span><p class="plan__text">${s.plan.attention}</p></li>
-        <li><span class="plan__key">辅助训练</span><p class="plan__text">${s.plan.drills}</p></li>
+        <li><b>本节课重点</b>${s.plan.focus}</li>
+        <li><b>练习方向</b>${s.plan.direction}</li>
+        <li><b>注意问题</b>${s.plan.attention}</li>
+        <li><b>辅助训练</b>${s.plan.drills}</li>
       </ul>
-      <p class="card__foot">基于最近 3 次课堂记录与本周练习视频生成 · 下课后自动更新</p>
     </article>`
 }
 
 function practiceCard() {
-  const { submitted, pending, missing } = counts()
+  const { submitted, pending, missing, replied, videos } = counts()
 
-  const submittedList = submitted
-    .map(
-      (s) => `
-      <li class="practice__item">
-        <span class="monogram monogram--sm">${s.short}</span>
-        <span class="practice__name">${s.name}</span>
-        <span class="practice__meta">${s.videos.length} 条</span>
-        <span class="state ${isReplied(s) ? 'state--done' : 'state--wait'}">${isReplied(s) ? '已回复' : '待回复'}</span>
-      </li>`,
-    )
-    .join('')
-
-  const missingList = missing.length
-    ? missing
-        .map(
-          (s) => `
-      <li class="practice__item">
-        <span class="monogram monogram--sm">${s.short}</span>
-        <span class="practice__name">${s.name}</span>
-        <span class="practice__meta">尚未提交</span>
-      </li>`,
-        )
-        .join('')
-    : '<li class="practice__empty">全部提交完成</li>'
-
-  const replyList = pending.length
+  const pendingLine = pending.length
     ? pending
         .map(
           (s) => `
-      <li class="reply__item">
-        <span class="reply__name">${s.name}</span>
-        <span class="reply__meta">${s.videos.length} 条视频待点评</span>
-        <button class="btn btn--ghost btn--sm" data-reply="${s.id}" type="button">标记已回复</button>
-      </li>`,
+        <span class="reply__item">
+          <span class="reply__name">${s.name}</span>
+          <span class="reply__meta">${s.videos.length} 条视频待点评</span>
+          <button class="btn btn--ghost btn--sm" data-reply="${s.id}" type="button">标记已回复</button>
+        </span>`,
         )
         .join('')
-    : '<li class="reply__empty">暂无</li>'
+    : '<span class="reply__empty">暂无</span>'
 
   return `
     <article class="card">
       <div class="card__head">
         <div>
           <h2 class="card__title">练习反馈跟踪</h2>
-          <p class="card__sub">已提交 ${submitted.length} 位 · 未提交 ${missing.length} 位 · 待回复 ${pending.length} 位</p>
+          <p class="card__sub">本周共 ${videos} 条练习视频</p>
         </div>
       </div>
-      <div class="practice">
-        <div class="practice__col">
-          <p class="practice__label">已提交</p>
-          <ul class="practice__list">${submittedList}</ul>
-        </div>
-        <div class="practice__col">
-          <p class="practice__label">未提交</p>
-          <ul class="practice__list">${missingList}</ul>
-        </div>
-      </div>
-      <div class="reply">
-        <p class="reply__label">待回复</p>
-        <ul class="reply__list">${replyList}</ul>
-      </div>
+      <ul class="summary">
+        <li>
+          <span class="summary__key">已提交</span>
+          <span class="summary__value">${submitted.map((s) => s.name).join('、') || '暂无'}</span>
+        </li>
+        <li>
+          <span class="summary__key">未提交</span>
+          <span class="summary__value">${missing.length ? missing.map((s) => s.name).join('、') : '无'}</span>
+        </li>
+        <li>
+          <span class="summary__key">待回复</span>
+          <span class="summary__value summary__value--pending">${pendingLine}</span>
+        </li>
+        <li>
+          <span class="summary__key">老师已回复</span>
+          <span class="summary__value">${replied.length} 位</span>
+        </li>
+      </ul>
     </article>`
 }
 
@@ -473,22 +434,17 @@ function eventsCard() {
   const list = EVENTS.map(
     (e) => `
       <li class="event">
-        <span class="event__dot"></span>
-        <span class="event__body">
-          <span class="event__title">${e.title}</span>
-          <span class="event__detail">${e.detail}</span>
-        </span>
-        <span class="tag tag--gold">${e.tag}</span>
+        <span class="event__title">${e.title}</span>
+        <span class="event__detail">${e.detail}</span>
+        <span class="event__more">查看详情 ›</span>
       </li>`,
   ).join('')
 
   return `
     <article class="card">
       <div class="card__head">
-        <div>
-          <h2 class="card__title">赛事提醒</h2>
-          <p class="card__sub">近期 3 项安排</p>
-        </div>
+        <h2 class="card__title">赛事提醒</h2>
+        <span class="pill">近期 3 项</span>
       </div>
       <ul class="events">${list}</ul>
     </article>`
@@ -496,9 +452,15 @@ function eventsCard() {
 
 function homeView() {
   return `
-    <div class="grid grid--top">${overviewCard()}${scheduleCard()}</div>
-    <div class="grid grid--mid">${profileCard()}${planCard()}</div>
-    <div class="grid grid--bottom">${practiceCard()}${eventsCard()}</div>`
+    <div class="stack">
+      ${overviewCard()}
+      ${scheduleCard()}
+      ${profileCard()}
+      ${planCard()}
+      ${practiceCard()}
+      ${eventsCard()}
+      <p class="switch-note">切换学生后，学情档案与 AI 备课建议同步变化</p>
+    </div>`
 }
 
 /* ---------- 学生页 ---------- */
@@ -514,8 +476,7 @@ function studentsView() {
           <span class="student-card__name">${item.name}</span>
           <span class="student-card__level">${item.level}</span>
         </span>
-        <span class="student-card__line">${item.piece} · ${item.page}</span>
-        <span class="student-card__tags">${tagList(item.tags)}</span>
+        <span class="student-card__line">${item.piece}${item.page}</span>
         <span class="student-card__meta">上次课：${item.lastClass}</span>
       </button>`,
   ).join('')
@@ -528,7 +489,7 @@ function studentsView() {
     <header class="page-head">
       <div>
         <h2>学生</h2>
-        <p>全部学生档案 · 学习进度 · 学情标签 · 课堂历史</p>
+        <p>全部学生档案 · 学习进度 · 课堂历史</p>
       </div>
       <span class="pill">4 位学生</span>
     </header>
@@ -538,9 +499,8 @@ function studentsView() {
         <div class="card__head">
           <div>
             <h3 class="card__title">${s.name} · 学情档案</h3>
-            <p class="card__sub">${s.level} · ${s.piece} ${s.page}</p>
+            <p class="card__sub">${s.level} · ${s.piece}${s.page}</p>
           </div>
-          <span class="pill pill--gold">${s.videosText}</span>
         </div>
         <dl class="facts">
           ${factRow('已掌握曲目', s.mastered)}
@@ -560,7 +520,7 @@ function studentsView() {
 function booksView() {
   const tabs = [
     { key: 'library', label: '乐谱库' },
-    { key: 'info', label: '曲目资料库' },
+    { key: 'info', label: '曲目资料' },
     { key: 'score', label: '教学乐谱' },
     { key: 'catalog', label: '学习目录' },
   ]
@@ -577,15 +537,14 @@ function booksView() {
   if (state.bookTab === 'library') {
     body = `<div class="book-grid">${BOOKS.map(
       (b) => `
-      <article class="book-card">
+      <article class="card book-card">
         <div class="book-card__head">
           <h3 class="book-card__title">${b.title}</h3>
           <span class="tag ${b.status === '备赛' ? 'tag--gold' : ''}">${b.status}</span>
         </div>
-        <p class="book-card__meta">${b.composer} · ${b.era} · ${b.level}</p>
-        <p class="book-card__note">${b.note}</p>
+        <p class="book-card__meta">${b.composer} · ${b.level}</p>
         <div class="progress"><span style="width:${Math.round((b.progress / b.total) * 100)}%"></span></div>
-        <p class="book-card__foot">进度 ${b.progress}/${b.total} ${b.unit} · ${b.student}</p>
+        <p class="book-card__foot">${b.student} · 进度 ${b.progress}/${b.total} ${b.unit}</p>
       </article>`,
     ).join('')}</div>`
   }
@@ -595,7 +554,7 @@ function booksView() {
       (b) => `
       <article class="info-row">
         <h3 class="info-row__title">${b.title}</h3>
-        <p class="info-row__meta">作曲：${b.composer} · 时期：${b.era} · 难度：${b.level}</p>
+        <p class="info-row__meta">${b.composer} · ${b.era} · ${b.level}</p>
         <p class="info-row__note">教学要点：${b.note}</p>
       </article>`,
     ).join('')}</div>`
@@ -634,7 +593,7 @@ function booksView() {
     <header class="page-head">
       <div>
         <h2>课本</h2>
-        <p>乐谱库 · 曲目资料库 · 教学乐谱 · 学习目录</p>
+        <p>乐谱库 · 曲目资料 · 教学乐谱 · 学习目录</p>
       </div>
       <span class="pill">4 本曲目</span>
     </header>
@@ -645,7 +604,7 @@ function booksView() {
 /* ---------- 练习页 ---------- */
 
 function practiceView() {
-  const { submitted, pending, missing, videos } = counts()
+  const { submitted, pending, missing, videos, replied } = counts()
 
   const rows = STUDENTS.map((s) => {
     const status = !isSubmitted(s) ? '未提交' : isReplied(s) ? '已回复' : '待回复'
@@ -656,12 +615,12 @@ function practiceView() {
       : '<li class="muted">本周还没有提交练习视频</li>'
 
     return `
-      <article class="practice-row card">
+      <article class="card practice-row">
         <div class="practice-row__head">
           <span class="monogram">${s.short}</span>
           <div class="practice-row__who">
             <span class="practice-row__name">${s.name}</span>
-            <span class="practice-row__meta">${s.piece} · ${s.page}</span>
+            <span class="practice-row__meta">${s.piece}${s.page}</span>
           </div>
           <span class="state ${stateClass}">${status}</span>
           ${!isReplied(s) && isSubmitted(s) ? `<button class="btn btn--ghost btn--sm" data-reply="${s.id}" type="button">标记已回复</button>` : ''}
@@ -685,17 +644,17 @@ function practiceView() {
     <header class="page-head">
       <div>
         <h2>练习</h2>
-        <p>练习视频 · 提交状态 · 老师评语 · AI 练习点评</p>
+        <p>练习视频 · 提交状态 · 老师评语</p>
       </div>
-      <span class="pill">本周 ${videos} 条视频</span>
+      <span class="pill">本周 ${videos} 条</span>
     </header>
     <div class="stat-strip">
-      <div class="stat"><span class="stat__num">${videos}</span><span class="stat__label">条视频已提交</span></div>
+      <div class="stat"><span class="stat__num">${submitted.length}</span><span class="stat__label">位已提交</span></div>
       <div class="stat"><span class="stat__num">${pending.length}</span><span class="stat__label">位待回复</span></div>
-      <div class="stat"><span class="stat__num">${missing.length}</span><span class="stat__label">位未提交</span></div>
+      <div class="stat"><span class="stat__num">${replied.length}</span><span class="stat__label">位已回复</span></div>
       <a class="stat stat--link" href="./piano.html">
         <span class="stat__num">→</span>
-        <span class="stat__label">音阶练习工具</span>
+        <span class="stat__label">音阶练习</span>
       </a>
     </div>
     <div class="practice-page">${rows}</div>`
@@ -723,7 +682,7 @@ function meView() {
     <header class="page-head">
       <div>
         <h2>我的</h2>
-        <p>个人设置 · 比赛档案 · 备课记录 · 数据汇总</p>
+        <p>个人资料 · 数据汇总 · 备课记录</p>
       </div>
       <span class="pill">刘老师</span>
     </header>
@@ -746,7 +705,7 @@ function meView() {
       <article class="card events-card">
         <div class="card__head"><h3 class="card__title">比赛档案</h3></div>
         <ul class="events">${EVENTS.map(
-          (e) => `<li class="event"><span class="event__dot"></span><span class="event__body"><span class="event__title">${e.title}</span><span class="event__detail">${e.detail}</span></span></li>`,
+          (e) => `<li class="event"><span class="event__title">${e.title}</span><span class="event__detail">${e.detail}</span></li>`,
         ).join('')}</ul>
       </article>
       <article class="card history-card">
@@ -774,13 +733,12 @@ const VIEWS = {
 }
 
 function renderTopbar() {
-  const tabbar = document.querySelector('#topbar')
   const greeting =
     state.tab === 'home'
       ? '<p class="topbar__greeting">刘老师，今天的课程安排准备好了吗？</p>'
       : '<p class="topbar__greeting topbar__greeting--quiet">AI 魔镜 · 钢琴教学助手</p>'
 
-  tabbar.innerHTML = `
+  document.querySelector('#topbar').innerHTML = `
     <div class="brand">
       <h1 class="brand__title">刘老师钢琴教学助手</h1>
       <span class="brand__sub">AI 魔镜</span>

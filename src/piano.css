@@ -1,11 +1,11 @@
 :root {
-  --bg: #0b0e14;
-  --surface: rgba(255, 255, 255, 0.04);
-  --border: rgba(255, 255, 255, 0.1);
-  --text: #e8edf7;
-  --muted: #9aa4b8;
-  --accent: #6d8bff;
-  --accent-2: #a855f7;
+  --bg: #070706;
+  --surface: rgba(232, 193, 131, 0.05);
+  --border: rgba(232, 193, 131, 0.26);
+  --text: #f7f3ea;
+  --muted: #a89f90;
+  --accent: #e8c182;
+  --accent-2: #c79a55;
   --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
   --key-face: linear-gradient(180deg, #fdfdff 0%, #e7e9f2 100%);
   --key-edge: rgba(15, 23, 42, 0.14);
